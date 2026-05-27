@@ -1,0 +1,113 @@
+
+Sum of squares of even numbers [1,2,3,4,5,6,7,8,9,10] 
+ class SqureEvenNumber {
+
+public static void main(String[] args) {
+
+		List<Integer> list = List.of(1,2,3,4,5,6,7,8,9,10);
+
+			int sum = list.stream()
+				.filter(n->n%2==0)
+				.map(n->n*n)
+				.sum();
+}
+
+}
+
+QL 
+id name email
+Delete duplicate emails keep one with lowest ID 
+
+Select id, name, email from Employee where 
+
+Delete * from Employee where id != (select id,  distinct(email) from employee where order by asd id limit 1)
+
+
+//Angular 
+Create a form and when you submit trigger a call to the backend 
+
+exports interface User {
+id: ?number;
+email: string;
+name: string 
+}
+
+@Component({
+selector: app-user-form
+templateUrl: ‘user-form.html’,
+style: ‘’,
+imports: [CommonModule, FormBrowser]
+})
+exports class UserFormComponent {
+
+UserFormComponent(private userService :UserService){}
+
+user = {
+name = ‘Girish’,
+email = ‘kadamgirish@gamil.com’
+}
+onSubmit(user: NgForm) {
+if(user.valid) {
+	const userData = user.value();
+	this.userService.saveUserData(userData).subscribed(
+		data=> {
+		console.log(data)
+		}	
+		)
+	}
+}
+
+} 
+
+user-form.html
+<div>
+<form user=(ngForm)   #user submit = onSubmit(#user)> 
+<div>
+<label>Name</label>
+<input type=“text” #name model name=“name”  [(ngModel)] = “user.name”></input>
+</div>
+<div>
+<label>Email</label>
+<input type=“email” #email model name=“email” [(ngModel)] = “user.email”></input>
+</div>
+<div>
+<button> submit</button>
+</div>
+</form>
+
+</div>
+
+imports USER_APP_URL;
+@Inject({
+provider: root,
+})
+exports class UserService {
+UserService(private httpClient: HttpClient ) {}
+
+saveUserData(user: User) {
+httpClient.post(USER_APP_URL, user).subscribe(data=>{
+return data; },
+error=> {
+console.log(error)
+}
+)
+}
+
+}
+
+exports class APIConstants {
+exports const USER_APP_URL=‘http://localhost/user-app/v1/user';
+}
+
+
+
+
+
+
+
+
+
+
+
+
+
