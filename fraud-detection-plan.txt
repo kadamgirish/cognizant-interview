@@ -1,0 +1,119 @@
+Consider you are senior Java Full Stack developer where You working on payment service
+Task: you have to detect fraud transactions
+Context:
+1 should not have more than 3 transaction in last 5 min
+2 amount should not grater than 1000000
+3 check the device id, geolocation should not too far e.g India and USA (should not have same time transactions)
+result:
+help me with logic, wait for my approval
+
+
+
+================================================================
+FRAUD DETECTION LOGIC - PAYMENT SERVICE (Interview Prep Notes)
+================================================================
+
+PROBLEM (simple)
+----------------
+When a payment transaction comes in, before approving it we must
+check: "Is this a fraud transaction?"
+A transaction is FRAUD if ANY ONE of the 3 rules below fails.
+
+
+THE 3 RULES  ->  Mnemonic: "FAT"  (Frequency, Amount, Travel)
+-------------------------------------------------------------
+
+Rule 1 - FREQUENCY (Velocity check)
+  - Same user should NOT do more than 3 transactions in last 5 minutes.
+  - Story: "If I swipe my card 4 times in 5 minutes, the bank
+            gets suspicious."
+
+Rule 2 - AMOUNT (Threshold check)
+  - A single transaction amount should NOT be greater than 10,00,000
+    (1 million).
+  - Story: "Too big a bite = greedy thief."
+
+Rule 3 - TRAVEL (Impossible travel / Geo + Device check)
+  - Same user cannot transact from two far-apart locations at the
+    same time (e.g., India and USA within seconds).
+  - Also flag if device ID is new/different from the usual device.
+  - Story: "You cannot be in Mumbai and New York in the same minute
+            unless you are Superman."
+
+
+HOW WE SOLVE IT (story flow)
+----------------------------
+
+   Transaction comes in
+           |
+           v
+   +-----------------------------+
+   | FraudDetectionService       |
+   |   .isFraud(txn)             |
+   +-----------------------------+
+           |
+           |-> Rule 1: count txns by userId in last 5 min
+           |           (Redis / DB query)
+           |
+           |-> Rule 2: txn.amount > 1_000_000 ?
+           |
+           |-> Rule 3: fetch last txn of user
+           |           -> compare device ID
+           |           -> compare geo distance vs time gap
+           |           -> if distance/time > realistic speed -> FRAUD
+           |
+           v
+   return FraudResult { isFraud, reason }
+
+
+COMPONENTS TO BUILD
+-------------------
+1. FraudRule interface
+     - method: check(Transaction txn) : FraudResult
+     - Strategy pattern -> easy to add new rules later.
+
+2. VelocityRule  (Rule 1)
+     - Uses Redis sorted set
+       OR  transactionRepo.countByUserIdAndTimestampAfter(userId, now-5min)
+
+3. AmountRule  (Rule 2)
+     - Simple: if (amount > MAX_AMOUNT) -> fraud.
+
+4. GeoDeviceRule  (Rule 3)
+     - Uses Haversine formula for distance between two lat/long.
+     - Compares with time gap.
+       Example: distance > 500 km in < 10 min = impossible travel.
+     - Also checks device id mismatch with user's known devices.
+
+5. FraudDetectionService
+     - Loops through all rules.
+     - If ANY rule fails -> mark transaction as fraud.
+
+6. Storage
+     - Redis  -> fast velocity lookups (TTL = 5 min).
+     - DB (MySQL / Postgres) -> transaction history.
+
+
+TECH STACK
+----------
+- Spring Boot REST endpoint: POST /transactions
+- Redis for velocity counter (TTL = 5 min)
+- JPA / Hibernate for transaction persistence
+- Haversine utility for geo-distance calculation
+
+
+MEMORY TRICK / ONE-LINER FOR INTERVIEW
+--------------------------------------
+"FAT fraud check  -  Frequency, Amount, Travel.
+ I use the Strategy pattern with 3 rules,
+ Redis for velocity, and the Haversine formula
+ for impossible-travel detection."
+
+
+QUESTIONS BEFORE CODING
+-----------------------
+1. Use Redis for velocity, or just a DB query?
+2. Build full stack (REST controller + entity + repo)
+   OR only service + rules layer?
+
+================================================================
